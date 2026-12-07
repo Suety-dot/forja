@@ -311,7 +311,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmt=(n,d=0)=>(+n||0).toLocaleString('es-CO',{maximumFractionDigits:d,minimumFractionDigits:0});
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const LB=0.45359237,unitOf=e=>e.u||(S.core.exUnit&&S.core.exUnit[e.n])||'kg',kgOf=(v,u)=>u==='lb'?Math.round(num(v)*LB*10)/10:num(v),r5=x=>Math.round(x*2)/2;
+const LB=0.45359237,defUnit=n=>/polea|jal[oó]n|prensa|m[aá]quina|cuádriceps|cuadriceps|femoral|talones|pantorrilla|face pull|cruces|abducci|hack|pec deck|contractora/i.test(n)?'lb':'kg',unitOf=e=>e.u||(S.core.exUnit&&S.core.exUnit[e.n])||defUnit(e.n),kgOf=(v,u)=>u==='lb'?Math.round(num(v)*LB*10)/10:num(v),r5=x=>Math.round(x*2)/2;
 const e1=(kg,r)=>kg>0&&r>0?kg*(1+r/30):0;
 const DOW=['D','L','M','M','J','V','S'],DOWL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -484,6 +484,13 @@ function vEx(){const b=bests(),list=allEx().filter(n=>!exQ||n.toLowerCase().incl
  return`<input class="f" id="exQ" placeholder="Buscar ejercicio" value="${esc(exQ)}" autocomplete="off" style="margin-bottom:12px"><section class="card" id="exList">${exRows(list,b)}</section>`}
 function exRows(list,b){return list.map(n=>`<button class="li" data-act="exInfo" data-n="${esc(n)}"><div class="nm">${esc(n)}<small>${esc(musOf(n))}</small></div><span class="kc ${b[n]?'':'dim'}">${b[n]?(b[n].e?fmt(b[n].e)+' kg':b[n].r+' reps'):'—'}</span>${I.right}</button>`).join('')||'<p class="empty">Sin resultados</p>'}
 
+function migLb(){
+(function(){try{if(localStorage.getItem('gf_mig1'))return;let n=0;
+ for(const x of S.sessions){if(x.d!=='2026-12-07')continue;let ch=0;
+  for(const e of x.ex){if(defUnit(e.n)!=='lb')continue;for(const st of e.sets){if(st.lb==null&&st.kg>0){st.lb=st.kg;st.kg=Math.round(st.kg*LB*10)/10;ch=1}}}
+  if(ch){put('sessions/'+x.id,x);n++}}
+ if(n)cache();localStorage.setItem('gf_mig1','1')}catch(e){}})();
+}
 // ===== Peso objetivo (plan S1-S6 + doble progresión) =====
 const PLAN0='2026-12-07',PLAN={'Press banca':[40,42.5,47.5,50,52.5,55],'Remo con barra':[40,42.5,47.5,50,52.5,55],'Press militar':[25,27.5,27.5,30,30,32.5],'Press militar con barra':[25,27.5,27.5,30,30,32.5],'Jalón al pecho':[40,42.5,47.5,50,52.5,55],'Sentadilla':[50,55,62.5,67.5,72.5,77.5],'Peso muerto rumano':[50,55,60,65,70,72.5],'Sentadilla búlgara':[10,10,12,12,14,14],'Elevación de talones':[40,40,45,45,50,50],'Press inclinado con mancuernas':[14,16,18,18,20,20],'Remo con mancuerna':[18,20,20,22,22,24],'Press de hombro con mancuernas':[12,12,14,14,16,16],'Elevaciones laterales':[6,6,8,8,8,10],'Peso muerto':[60,70,80,85,90,95],'Hip thrust':[60,70,80,85,90,95],'Prensa':[80,90,100,110,120,130],'Curl femoral':[30,30,35,35,40,40]};
 const planWeek=()=>Math.max(0,Math.min(5,Math.floor((parseD(today())-parseD(PLAN0))/(7*864e5))));
@@ -759,7 +766,7 @@ document.addEventListener('click',ev=>{
  case'goSleep':goSleep();break;
  case'unit':{const e=active&&active.ex[+D.e];if(!e)break;const from=unitOf(e),to=from==='kg'?'lb':'kg';
   e.sets.forEach(x=>{if(x.kg!==''&&num(x.kg))x.kg=String(to==='lb'?r5(num(x.kg)/LB):Math.round(num(x.kg)*LB*10)/10)});
-  e.u=to;S.core.exUnit[e.n]=to;if(to==='kg')delete S.core.exUnit[e.n];cache();put('fit/core',S.core);saveActive();render(false);toast(e.n+' en '+to);break}
+  e.u=to;S.core.exUnit[e.n]=to;if(to===defUnit(e.n))delete S.core.exUnit[e.n];cache();put('fit/core',S.core);saveActive();render(false);toast(e.n+' en '+to);break}
  case'sleepCancel':clearInterval(nightT);try{localStorage.removeItem('gf_sleep')}catch(e){}$('#night').classList.remove('on');refresh();toast('Cancelado');break;
  case'sleepDone':$('#night').classList.remove('on');refresh();break;
  case'mealPhoto':mealSlot=D.slot;$('#mealIn').click();break;
@@ -865,7 +872,7 @@ async function initDb(){
  db.collection('days').orderBy('d','desc').limit(800).onSnapshot(q=>{const m={};q.docs.forEach(d=>m[d.id]=clone(d.data()));S.days=m;okd(q.metadata);changed()},fail);
  db.collection('photos').orderBy('t','desc').limit(150).onSnapshot(q=>{PH=q.docs.map(d=>clone(d.data()));changed()},()=>{});
 }
-route();
+migLb();route();
 setTimeout(checkRewards,900);
 sync='local';render(false);
 function bkDays(){let d=null;try{d=localStorage.getItem('gf_bk')}catch(e){}return d?Math.round((parseD(today())-parseD(d))/864e5):null}
