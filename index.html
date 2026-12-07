@@ -245,6 +245,9 @@ details.hs summary::-webkit-details-marker{display:none}
 .rep .tg{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .rep .tg:last-child{border-bottom:0}.rep .tg b{font-weight:600}.rep .tg .k{font-variant-numeric:tabular-nums;font-weight:700;color:#ff8a3d;text-align:right}.rep .tg small{grid-column:1/-1;color:var(--mut)}
 .rep .ol{display:flex;gap:8px;overflow-x:auto;margin:6px 0 0}.rep .ol button{flex:none;padding:8px 12px;border-radius:999px;background:var(--c2);font-size:13px}.rep .ol button.on{background:var(--ink);color:#000}
+.mth{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;margin-right:10px;cursor:pointer}
+.pend{color:#ff8a3d;font-weight:600}
+.mfull{width:100%;border-radius:16px;display:block}
 </style>
 </head>
 <body>
@@ -263,6 +266,7 @@ details.hs summary::-webkit-details-marker{display:none}
 <div class="toast" id="toast"></div>
 <div class="lvl" id="lvl"></div>
 <input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="mealIn" accept="image/*" hidden>
 <input type="file" id="bkIn" accept="application/json,.json" hidden>
 <script>
 {
@@ -311,6 +315,11 @@ const idb=(()=>{let o;const open=()=>o||(o=new Promise((ok,ko)=>{const r=indexed
  const tx=(m,f)=>open().then(db=>new Promise((ok,ko)=>{const t=db.transaction('photos',m),r=f(t.objectStore('photos'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)}));
  return{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:id=>tx('readwrite',s=>s.delete(id))}})();
 try{idb.all().then(a=>{PH=a||[];refresh()}).catch(()=>{})}catch(e){}
+const mdb=(()=>{let o;const open=()=>o||(o=new Promise((ok,ko)=>{const r=indexedDB.open('forja-meals',1);r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+ const tx=(m,f)=>open().then(db=>new Promise((ok,ko)=>{const t=db.transaction('m',m),r=f(t.objectStore('m'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)}));
+ return{all:()=>tx('readonly',s=>s.getAll()),put:v=>tx('readwrite',s=>s.put(v)),del:id=>tx('readwrite',s=>s.delete(id))}})();
+let MPH={},mealSlot='alm';
+try{mdb.all().then(a=>{(a||[]).forEach(x=>MPH[x.id]=x.d);refresh()}).catch(()=>{})}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let active=null;try{active=JSON.parse(localStorage.getItem('gf_active')||'null')}catch(e){}
 let DB=null,sync='conn';
@@ -468,8 +477,8 @@ function vDia(){
  <section class="card"><div class="mac"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="56" fill="none" stroke="#ff6b57" stroke-opacity=".18" stroke-width="12"/><circle class="ring" cx="65" cy="65" r="56" fill="none" stroke="#ff6b57" stroke-width="12" stroke-linecap="round" transform="rotate(-90 65 65)" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-Math.min(tot.kcal/g.kcal,1))}"/><text x="65" y="66" text-anchor="middle" fill="#f5f5f7" font-weight="700" font-size="26" font-family="-apple-system,Inter,sans-serif">${fmt(tot.kcal)}</text><text x="65" y="86" text-anchor="middle" fill="#8e8e93" font-size="11" font-family="-apple-system,Inter,sans-serif">de ${fmt(g.kcal)} kcal</text></svg>
  <div>${mb('Proteína',tot.p,g.p,'var(--pro)')}${mb('Carbohidratos',tot.c,g.c,'var(--carb)')}${mb('Grasas',tot.f,g.f,'var(--wat)')}</div></div>
  <p class="mut small" style="margin-top:12px">${tot.kcal<g.kcal?`Te faltan <b style="color:var(--ink)">${fmt(g.kcal-tot.kcal)} kcal</b> y <b style="color:var(--ink)">${fmt(Math.max(0,g.p-tot.p))} g de proteína</b>.`:'Meta de calorías cumplida.'}${pl.n>tot.n?` Planeado en total: ${fmt(pl.kcal)} kcal.`:''}</p></section>
- ${SLOTS.map(([k,lab])=>{const its=dayItems(d).filter(i=>i.slot===k),kc=its.filter(i=>i.done).reduce((a,i)=>a+i.kcal,0);return`<section class="card"><div class="slot"><div><h3>${lab}</h3><p class="mut small">${fmt(kc)} kcal</p></div><div class="row" style="gap:6px">${its.length?`<button class="ib" data-act="saveTpl" data-slot="${k}" aria-label="Guardar como comida frecuente">${I.star}</button>`:''}<button class="ib" data-act="addFood" data-slot="${k}" aria-label="Añadir a ${lab}" style="background:var(--ink);color:#000">${I.plus}</button></div></div>
- ${its.length?`<div style="margin-top:6px">${its.map(i=>`<div class="li ${i.done?'':'plan'}"><div class="nm">${esc(i.n)}<small>${esc(i.q)} · ${fmt(i.p)} P · ${fmt(i.c)} C · ${fmt(i.f)} G</small></div>${i.done?`<span class="kc">${fmt(i.kcal)}</span>`:`<button class="btn sm acc" data-act="eat" data-id="${esc(i.id)}">Comí</button>`}<button class="ib" style="background:transparent;color:var(--dim)" data-act="rmFood" data-id="${esc(i.id)}" aria-label="Quitar">${I.x}</button></div>`).join('')}</div>`:''}</section>`}).join('')}
+ ${SLOTS.map(([k,lab])=>{const its=dayItems(d).filter(i=>i.slot===k),kc=its.filter(i=>i.done).reduce((a,i)=>a+i.kcal,0);return`<section class="card"><div class="slot"><div><h3>${lab}</h3><p class="mut small">${fmt(kc)} kcal</p></div><div class="row" style="gap:6px">${its.length?`<button class="ib" data-act="saveTpl" data-slot="${k}" aria-label="Guardar como comida frecuente">${I.star}</button>`:''}<button class="ib" data-act="mealPhoto" data-slot="${k}" aria-label="Foto de ${lab}">${camIc}</button><button class="ib" data-act="addFood" data-slot="${k}" aria-label="Añadir a ${lab}" style="background:var(--ink);color:#000">${I.plus}</button></div></div>
+ ${its.length?`<div style="margin-top:6px">${its.map(i=>`<div class="li ${i.done?'':'plan'}">${i.ph&&MPH[i.ph]?`<img class="mth" src="${MPH[i.ph]}" alt="" data-act="mealView" data-id="${esc(i.ph)}">`:''}<div class="nm">${esc(i.n)}<small>${i.pend?'<span class="pend">Esperando a Claude</span>':`${esc(i.q)} · ${fmt(i.p)} P · ${fmt(i.c)} C · ${fmt(i.f)} G`}</small></div>${i.pend?`<button class="btn sm" data-act="mealShare" data-id="${esc(i.id)}">Enviar</button>`:i.done?`<span class="kc">${fmt(i.kcal)}</span>`:`<button class="btn sm acc" data-act="eat" data-id="${esc(i.id)}">Comí</button>`}<button class="ib" style="background:transparent;color:var(--dim)" data-act="rmFood" data-id="${esc(i.id)}" aria-label="Quitar">${I.x}</button></div>`).join('')}</div>`:''}</section>`}).join('')}
  <div class="g2"><button class="btn" data-act="copyDay" data-to="${addD(d,1)}">${I.copy} A mañana</button><button class="btn" data-act="copyDay" data-from="${addD(d,-1)}">${I.copy} Repetir anterior</button></div>
  <p class="dim small" style="text-align:center;margin-top:14px">En días futuros lo que agregues queda planeado. Valores nutricionales aproximados.</p>`}
 function vSem(){const ws=weekStart(selDay),g=S.core.goals;
@@ -623,7 +632,8 @@ function coachMeals(){
  let got=[];try{got=JSON.parse(localStorage.getItem('gf_cimp')||'[]')}catch(e){}
  const set=new Set(got);let n=0;
  for(const m of M){if(!m.id||set.has(m.id)||!m.fecha)continue;
-  setDay(m.fecha,day=>{day.items.push({id:uid(),slot:['des','alm','cen','snk'].includes(m.slot)?m.slot:'snk',n:m.n||'Comida',u:'porción',k:1,q:m.q||'Foto analizada',kcal:+m.kcal||0,p:+m.p||0,c:+m.c||0,f:+m.f||0,done:true,ai:1})});
+  const sl=['des','alm','cen','snk'].includes(m.slot)?m.slot:'snk',v={n:m.n||'Comida',q:m.q||'Estimado por Claude',kcal:+m.kcal||0,p:+m.p||0,c:+m.c||0,f:+m.f||0,done:true,ai:1};
+  setDay(m.fecha,day=>{const pe=day.items.find(i=>i.pend&&i.slot===sl)||day.items.find(i=>i.pend);if(pe){Object.assign(pe,v);delete pe.pend}else day.items.push({id:uid(),slot:sl,u:'porción',k:1,...v})});
   set.add(m.id);n++}
  try{localStorage.setItem('gf_cimp',JSON.stringify([...set]))}catch(e){}
  if(n)setTimeout(()=>toast(n===1?'Claude agregó 1 comida':'Claude agregó '+n+' comidas',I.check),600)}
@@ -650,11 +660,30 @@ async function sendClaude(){
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Forja',text:'Mi copia de Forja para el análisis'});return}catch(e){if(e&&e.name==='AbortError')return}}
  const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Copia guardada. Mándamela en el chat',I.check)}
 coachLoad().then(()=>render(false));
+
+const camIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function dataFile(u,name){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new File([a],name,{type:'image/jpeg'})}
+async function mealShare(id){
+ let it=null,dd=null;for(const [d,day] of Object.entries(S.days))for(const i of (day.items||[]))if(i.id===id){it=i;dd=d}
+ if(!it||!MPH[it.ph])return;const lab=(SLOTS.find(x=>x[0]===it.slot)||['',''])[1];
+ const f=dataFile(MPH[it.ph],'comida-'+dd+'-'+it.slot+'.jpg');
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=MPH[it.ph];a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Foto guardada. Mándamela en el chat',I.check)}
+$('#mealIn').addEventListener('change',async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+ try{const url=URL.createObjectURL(f),im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});const sc=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  let q=.75,out=c.toDataURL('image/jpeg',q);while(out.length>260000&&q>.35){q-=.1;out=c.toDataURL('image/jpeg',q)}
+  const pid='m'+uid();await mdb.put({id:pid,d:out});MPH[pid]=out;
+  const d=selDay||today(),slot=mealSlot;
+  setDay(d,day=>{day.items.push({id:uid(),slot,n:'Foto de comida',u:'porción',k:1,q:'',kcal:0,p:0,c:0,f:0,done:true,pend:1,ph:pid,pt:Date.now()})});
+  toast('Foto guardada. Toca Enviar y mándamela',I.check)}catch(e){toast('No pude leer esa foto')}});
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const A=el.dataset.act,D=el.dataset;
  switch(A){
  case'close':closeSheet();break;
  case'coach':openSheet(coachSheet());break;
+ case'mealPhoto':mealSlot=D.slot;$('#mealIn').click();break;
+ case'mealShare':mealShare(D.id);break;
+ case'mealView':if(MPH[D.id])openSheet(`<img class="mfull" src="${MPH[D.id]}" alt="Foto de comida">`);break;
  case'coachIx':coachIx=+D.i;openSheet(coachSheet());break;
  case'ccSave':{const v=($('#ccIn').value||'').trim();if(!v)break;try{localStorage.setItem('gf_cc',v)}catch(e){}coachLoad().then(()=>{openSheet(coachSheet());render(false);if(!coachErr)toast('Coach listo',I.check)});break}
  case'sendClaude':sendClaude().then(()=>setTimeout(refresh,300));break;
