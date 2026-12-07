@@ -248,6 +248,31 @@ details.hs summary::-webkit-details-marker{display:none}
 .mth{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;margin-right:10px;cursor:pointer}
 .pend{color:#ff8a3d;font-weight:600}
 .mfull{width:100%;border-radius:16px;display:block}
+.tile .acts .sbtn{background:linear-gradient(135deg,#2b2456,#4b3a8f);color:#e9e4ff;display:flex;align-items:center;justify-content:center;gap:6px}
+.tile .acts .sbtn svg{width:16px;height:16px}
+.night{position:fixed;inset:0;z-index:95;opacity:0;pointer-events:none;transition:opacity .9s,background 2.4s;background:radial-gradient(120% 80% at 50% 0%,#141235 0%,#05050d 55%,#000 100%);color:#e9e4ff;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 30px)}
+.night.on{opacity:1;pointer-events:auto}
+.night.sun{background:radial-gradient(120% 70% at 50% 110%,#ff9a3d 0%,#ff5e4d 22%,#5a2a6e 55%,#141235 85%)}
+.night .st{position:absolute;border-radius:50%;background:#fff;animation:tw var(--d) ease-in-out infinite;opacity:.2}
+@keyframes tw{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.9;transform:scale(1)}}
+.night .moon{width:120px;height:120px;margin-top:4vh;filter:drop-shadow(0 0 30px rgba(190,180,255,.45));animation:fl 6s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.night .clk{font-size:68px;font-weight:200;letter-spacing:-.03em;margin-top:28px;font-variant-numeric:tabular-nums}
+.night .sub{color:rgba(233,228,255,.6);margin-top:4px;text-align:center}
+.night .el{margin-top:18px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.07);font-variant-numeric:tabular-nums}
+.night .sp{flex:1}
+.night .hold{position:relative;width:100%;max-width:360px;height:62px;border-radius:20px;background:rgba(255,255,255,.1);overflow:hidden;font-weight:700;font-size:17px;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+.night .hold i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#ff9a3d,#ff5e4d);transition:width .1s linear}
+.night .hold span{position:relative}
+.night .ln{margin-top:14px;color:rgba(233,228,255,.5);font-size:14px;background:none}
+.night .sum{width:100%;max-width:360px;text-align:center;margin-top:6vh}
+.night .sum .big{font-size:64px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.night .sum .big small{font-size:22px;font-weight:500;opacity:.7}
+.night .sum .lab{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.3);font-weight:600}
+.night .sum .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:22px}
+.night .sum .row3 div{background:rgba(0,0,0,.28);border-radius:16px;padding:12px 6px}
+.night .sum .row3 b{display:block;font-size:18px}.night .sum .row3 small{opacity:.7}
+.night .go{width:100%;max-width:360px;min-height:56px;border-radius:18px;background:#fff;color:#000;font-weight:700;font-size:17px}
 </style>
 </head>
 <body>
@@ -265,6 +290,7 @@ details.hs summary::-webkit-details-marker{display:none}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast"></div>
 <div class="lvl" id="lvl"></div>
+<div class="night" id="night" role="dialog" aria-modal="true" aria-label="Modo dormir"></div>
 <input type="file" id="photoIn" accept="image/*" hidden>
 <input type="file" id="mealIn" accept="image/*" hidden>
 <input type="file" id="bkIn" accept="application/json,.json" hidden>
@@ -418,7 +444,7 @@ function vHoy(){
  <div class="sec"><h2>Hábitos</h2><span class="mut small">suman XP cada día</span></div>
  <div class="g2">
  <div class="tile"><div class="t" style="color:var(--wat)">${I.drop}Agua</div><div class="v">${fmt((dd.water||0)/1000,2)}<small> / ${fmt(g.water/1000,1)} L</small></div>${bar((dd.water||0)/g.water,'var(--wat)')}<div class="acts"><button data-act="water" data-d="-250" aria-label="Quitar 250 ml">−</button><button data-act="water" data-d="250">+250 ml</button></div></div>
- <div class="tile"><div class="t" style="color:var(--pro)">${I.moon}Sueño</div><div class="v">${fmt(dd.sleep||0,1)}<small> h</small></div>${bar((dd.sleep||0)/g.sleep,'var(--pro)')}<div class="acts"><button data-act="sleep" data-d="-0.5" aria-label="Menos sueño">−</button><button data-act="sleep" data-d="0.5" aria-label="Más sueño">+</button></div></div>
+ <div class="tile"><div class="t" style="color:var(--pro)">${I.moon}Sueño</div><div class="v">${fmt(dd.sleep||0,1)}<small> h</small></div>${bar((dd.sleep||0)/g.sleep,'var(--pro)')}${sleepStart()?`<p class="mut small" style="margin:0">Durmiendo desde ${hm(sleepStart())}</p>`:dd.sl&&dd.sl.length?`<p class="mut small" style="margin:0">${hm(dd.sl[dd.sl.length-1].a)} – ${hm(dd.sl[dd.sl.length-1].b)}</p>`:''}<div class="acts"><button class="sbtn" data-act="goSleep">${sleepStart()?'Ver noche':I.moon+' Dormir'}</button></div></div>
  <div class="tile"><div class="t" style="color:var(--carb)">${I.steps}Pasos</div><div class="v">${fmt(dd.steps||0)}<small> / ${fmt(g.steps)}</small></div>${bar((dd.steps||0)/g.steps,'var(--carb)')}<input id="stepsIn" inputmode="numeric" placeholder="Escribe tus pasos" aria-label="Pasos de hoy"></div>
  <div class="tile"><div class="t" style="color:var(--acc)">${I.pill}Creatina</div><div class="v" style="font-size:18px">${dd.crea?'Tomada':'Pendiente'}</div><button class="tog ${dd.crea?'on':''}" data-act="crea" aria-label="Creatina tomada" aria-pressed="${!!dd.crea}"></button></div></div>
  <div class="sec"><h2>Comidas de hoy</h2><a class="btn ghost" href="#nutricion">Ver todo</a></div>
@@ -676,11 +702,41 @@ $('#mealIn').addEventListener('change',async ev=>{const f=ev.target.files&&ev.ta
   const d=selDay||today(),slot=mealSlot;
   setDay(d,day=>{day.items.push({id:uid(),slot,n:'Foto de comida',u:'porción',k:1,q:'',kcal:0,p:0,c:0,f:0,done:true,pend:1,ph:pid,pt:Date.now()})});
   toast('Foto guardada. Toca Enviar y mándamela',I.check)}catch(e){toast('No pude leer esa foto')}});
+
+// ===== Modo dormir =====
+const sleepStart=()=>{try{return +localStorage.getItem('gf_sleep')||0}catch(e){return 0}};
+const hm=t=>{const d=new Date(t),h=d.getHours();return(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(h<12?' am':' pm')};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+let nightT=null,holdT=null;
+function nightStars(){let h='';for(let i=0;i<70;i++){const z=Math.random()*2+1;h+=`<i class="st" style="left:${Math.random()*100}%;top:${Math.random()*70}%;width:${z}px;height:${z}px;--d:${(2+Math.random()*4).toFixed(1)}s;animation-delay:-${(Math.random()*4).toFixed(1)}s"></i>`}return h}
+const moonSvg='<svg class="moon" viewBox="0 0 120 120"><defs><radialGradient id="mg" cx="40%" cy="35%"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#cfc8ff"/></radialGradient><mask id="mm"><rect width="120" height="120" fill="#fff"/><circle cx="80" cy="44" r="40" fill="#000"/></mask></defs><circle cx="60" cy="60" r="44" fill="url(#mg)" mask="url(#mm)"/></svg>';
+function openNight(){
+ const n=$('#night'),st=sleepStart();if(!st)return;n.classList.remove('sun');
+ n.innerHTML=nightStars()+moonSvg+`<div class="clk" id="nClk"></div><p class="sub">Buenas noches, ${esc(S.core.name||'Atleta')}.<br>Deja el celular y descansa.</p><div class="el" id="nEl"></div><div class="sp"></div><button class="hold" id="nHold"><i></i><span>Mantén para despertar</span></button><button class="ln" data-act="sleepCancel">No me dormí, cancelar</button>`;
+ n.classList.add('on');const tick=()=>{$('#nClk').textContent=hm(Date.now());$('#nEl').textContent='Llevas '+dur(Date.now()-st)};tick();clearInterval(nightT);nightT=setInterval(tick,15000);
+ const b=$('#nHold'),bar=b.querySelector('i');let t0=0;
+ const down=e=>{e.preventDefault();t0=Date.now();clearInterval(holdT);holdT=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/1200);bar.style.width=k*100+'%';if(k>=1){clearInterval(holdT);try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}wake()}},30)};
+ const up=()=>{clearInterval(holdT);if(bar.style.width!=='100%')bar.style.width='0'};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)}
+function wake(){
+ const st=sleepStart(),en=Date.now(),ms=en-st;clearInterval(nightT);try{localStorage.removeItem('gf_sleep')}catch(e){}
+ const h=Math.round(ms/36e5*10)/10,g=S.core.goals.sleep||8,n=$('#night');
+ if(h>=0.25&&h<=16)setDay(today(),day=>{day.sleep=Math.round(((day.sleep||0)+h)*10)/10;(day.sl=day.sl||[]).push({a:st,b:en})});
+ const lab=h>16?'Muy largo, no lo guardé':h<0.25?'Muy corto, no lo guardé':h>=g?'Noche completa':h>=7?'Buen descanso':h>=6?'Te faltó un poco':'Noche corta';
+ const tip=h>16||h<0.25?'':h>=7?'Recuperación al día. Hoy puedes ir con todo en el gym.':'Con menos de 7 h rindes menos. Si puedes, acuéstate más temprano hoy.';
+ n.classList.add('sun');
+ n.innerHTML=`<div class="sum"><p style="opacity:.8">Buenos días</p><div class="big">${Math.floor(ms/36e5)}<small> h </small>${String(Math.round(ms/6e4)%60).padStart(2,'0')}<small> min</small></div><span class="lab">${lab}</span><div class="row3"><div><small>Te acostaste</small><b>${hm(st)}</b></div><div><small>Despertaste</small><b>${hm(en)}</b></div><div><small>Meta</small><b>${fmt(g)} h</b></div></div>${tip?`<p style="margin-top:20px;opacity:.85">${tip}</p>`:''}</div><div class="sp"></div><button class="go" data-act="sleepDone">Empezar el día</button>`;
+ setTimeout(checkRewards,600)}
+function goSleep(){if(!sleepStart()){try{localStorage.setItem('gf_sleep',Date.now())}catch(e){}}openNight();refresh()}
+if(sleepStart())setTimeout(openNight,300);
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const A=el.dataset.act,D=el.dataset;
  switch(A){
  case'close':closeSheet();break;
  case'coach':openSheet(coachSheet());break;
+ case'goSleep':goSleep();break;
+ case'sleepCancel':clearInterval(nightT);try{localStorage.removeItem('gf_sleep')}catch(e){}$('#night').classList.remove('on');refresh();toast('Cancelado');break;
+ case'sleepDone':$('#night').classList.remove('on');refresh();break;
  case'mealPhoto':mealSlot=D.slot;$('#mealIn').click();break;
  case'mealShare':mealShare(D.id);break;
  case'mealView':if(MPH[D.id])openSheet(`<img class="mfull" src="${MPH[D.id]}" alt="Foto de comida">`);break;
