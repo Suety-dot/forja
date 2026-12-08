@@ -682,7 +682,10 @@ async function coachLoad(){
  }catch(e){if(code&&e&&e.name==='OperationError'){coachErr='bad';COACH=null}else{try{COACH=JSON.parse(localStorage.getItem('gf_coach'))}catch(_){}coachErr=COACH?'':'net'}}
 }
 
-function coachMeals(){
+function coachBody(){const B=(COACH&&COACH.cuerpo)||[];if(!B.length)return;let got=[];try{got=JSON.parse(localStorage.getItem('gf_bimp')||'[]')}catch(e){}const set=new Set(got);let n=0;
+ for(const b of B){if(!b.id||set.has(b.id)||!b.fecha||!b.kg)continue;if(!S.core.weights.some(w=>w.d===b.fecha))S.core.weights=[...S.core.weights,{d:b.fecha,kg:+b.kg}];set.add(b.id);n++}
+ if(n){cache();put('fit/core',S.core);refresh()}try{localStorage.setItem('gf_bimp',JSON.stringify([...set]))}catch(e){}}
+function coachMeals(){coachBody();
  const M=(COACH&&COACH.comidas)||[];if(!M.length)return;
  let got=[];try{got=JSON.parse(localStorage.getItem('gf_cimp')||'[]')}catch(e){}
  const set=new Set(got);let n=0;
