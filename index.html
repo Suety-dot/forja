@@ -685,7 +685,10 @@ async function coachLoad(){
 function coachBody(){const B=(COACH&&COACH.cuerpo)||[];if(!B.length)return;let got=[];try{got=JSON.parse(localStorage.getItem('gf_bimp')||'[]')}catch(e){}const set=new Set(got);let n=0;
  for(const b of B){if(!b.id||set.has(b.id)||!b.fecha||!b.kg)continue;if(!S.core.weights.some(w=>w.d===b.fecha))S.core.weights=[...S.core.weights,{d:b.fecha,kg:+b.kg}];set.add(b.id);n++}
  if(n){cache();put('fit/core',S.core);refresh()}try{localStorage.setItem('gf_bimp',JSON.stringify([...set]))}catch(e){}}
-function coachMeals(){coachBody();
+function coachWater(){const A=(COACH&&COACH.agua)||[];if(!A.length)return;let got=[];try{got=JSON.parse(localStorage.getItem('gf_wimp')||'[]')}catch(e){}const set=new Set(got);
+ for(const a of A){if(!a.id||set.has(a.id)||!a.fecha||!a.ml)continue;setDay(a.fecha,day=>{day.water=Math.max(+day.water||0,+a.ml)});set.add(a.id)}
+ try{localStorage.setItem('gf_wimp',JSON.stringify([...set]))}catch(e){}}
+function coachMeals(){coachBody();coachWater();
  const M=(COACH&&COACH.comidas)||[];if(!M.length)return;
  let got=[];try{got=JSON.parse(localStorage.getItem('gf_cimp')||'[]')}catch(e){}
  const set=new Set(got);let n=0;
