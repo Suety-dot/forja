@@ -278,6 +278,11 @@ details.hs summary::-webkit-details-marker{display:none}
 .tgt{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.35}
 .tgt b{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--c2);color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
 .tgt.up b{background:#ff8a3d;color:#000}.tgt.dn b{background:#3a2a2a;color:#ffb4a8}
+.diet h3{margin:2px 0 10px}.diet .dk{text-align:right}.diet .dk b{font-size:20px;display:block}.diet .dk small{color:var(--mut);font-size:12px}
+.mis{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.mis:last-child{border-bottom:0}
+.mis .mc{width:26px;height:26px;border-radius:50%;border:2px solid var(--dim);flex:none;display:grid;place-items:center}
+.mis.on .mc{background:#ff8a3d;border-color:#ff8a3d;color:#000}.mis .mc svg{width:15px;height:15px}
+.mis small{display:block;color:var(--mut);font-size:12px}.li.opt{width:100%;text-align:left}
 </style>
 </head>
 <body>
@@ -528,7 +533,7 @@ function vNut(){
 function vDia(){
  const d=selDay,g=S.core.goals,tot=dayTot(d),pl=dayTot(d,false),strip=[-3,-2,-1,0,1,2,3].map(i=>addD(d,i)),C=2*Math.PI*56;
  const mb=(l,v,goal,col)=>`<div class="mb"><div class="ml"><span class="mut">${l}</span><span><b>${fmt(v)}</b><span class="mut"> / ${fmt(goal)} g</span></span></div>${bar(v/goal,col)}</div>`;
- return`<div class="days"><button class="ib" data-act="day" data-d="${addD(d,-7)}" aria-label="Semana anterior">${I.left}</button>${strip.map(x=>`<button class="dy ${x===d?'sel':''} ${dayItems(x).length?'has':''}" data-act="day" data-d="${x}">${DOW[parseD(x).getDay()]}<b>${parseD(x).getDate()}</b></button>`).join('')}<button class="ib" data-act="day" data-d="${addD(d,7)}" aria-label="Semana siguiente">${I.right}</button></div>
+ return dietCard()+`<div class="days"><button class="ib" data-act="day" data-d="${addD(d,-7)}" aria-label="Semana anterior">${I.left}</button>${strip.map(x=>`<button class="dy ${x===d?'sel':''} ${dayItems(x).length?'has':''}" data-act="day" data-d="${x}">${DOW[parseD(x).getDay()]}<b>${parseD(x).getDate()}</b></button>`).join('')}<button class="ib" data-act="day" data-d="${addD(d,7)}" aria-label="Semana siguiente">${I.right}</button></div>
  <section class="card"><div class="mac"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="56" fill="none" stroke="#ff6b57" stroke-opacity=".18" stroke-width="12"/><circle class="ring" cx="65" cy="65" r="56" fill="none" stroke="#ff6b57" stroke-width="12" stroke-linecap="round" transform="rotate(-90 65 65)" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-Math.min(tot.kcal/g.kcal,1))}"/><text x="65" y="66" text-anchor="middle" fill="#f5f5f7" font-weight="700" font-size="26" font-family="-apple-system,Inter,sans-serif">${fmt(tot.kcal)}</text><text x="65" y="86" text-anchor="middle" fill="#8e8e93" font-size="11" font-family="-apple-system,Inter,sans-serif">de ${fmt(g.kcal)} kcal</text></svg>
  <div>${mb('Proteína',tot.p,g.p,'var(--pro)')}${mb('Carbohidratos',tot.c,g.c,'var(--carb)')}${mb('Grasas',tot.f,g.f,'var(--wat)')}</div></div>
  <p class="mut small" style="margin-top:12px">${tot.kcal<g.kcal?`Te faltan <b style="color:var(--ink)">${fmt(g.kcal-tot.kcal)} kcal</b> y <b style="color:var(--ink)">${fmt(Math.max(0,g.p-tot.p))} g de proteína</b>.`:'Meta de calorías cumplida.'}${pl.n>tot.n?` Planeado en total: ${fmt(pl.kcal)} kcal.`:''}</p></section>
@@ -764,12 +769,46 @@ function wake(){
  setTimeout(checkRewards,600)}
 function goSleep(){if(!sleepStart()){try{localStorage.setItem('gf_sleep',Date.now())}catch(e){}}openNight();refresh()}
 if(sleepStart())setTimeout(openNight,300);
+
+// ===== Dieta por etapas =====
+const DIET=[
+ {n:'Etapa 1',t:'Sin cambiar tu comida',m:[['nococa','Sin Coca-Cola normal (Zero sí)',1],['desprot','Desayuno con proteína (huevos o scoop)',0],['agua2','4 termos de agua (2 L)',1]]},
+ {n:'Etapa 2',t:'Proteína en cada comida',m:[['nococa','Sin Coca-Cola normal (Zero sí)',1],['prot','Llegar a la meta de proteína',1],['snack','Un snack con proteína',0],['agua3','5 termos de agua (2,5 L)',1]]},
+ {n:'Etapa 3',t:'Porciones',m:[['plato','Plato guía en almuerzo y cena',0],['prot','Llegar a la meta de proteína',1],['kcal','Calorías dentro de ±10 %',1],['agua4','6 termos de agua (3 L)',1]]},
+ {n:'Etapa 4',t:'Afinado',m:[['prot','Llegar a la meta de proteína',1],['kcal','Calorías dentro de ±10 %',1],['pre','Comida antes o después del gym',0],['agua4','6 termos de agua (3 L)',1]]}];
+const MENU={
+ des:[['Huevos pericos, arepa y chocolate',520,28,55,20],['Calentado con huevo frito',600,26,70,22],['Avena con banano y leche',450,18,72,9],['Arepa con huevo y queso',480,25,40,24],['Changua con pan',380,22,35,15],['Yogur griego, granola y fruta',400,25,55,9],['Tostadas con huevo y aguacate',470,22,38,25],['Leche chocolatada con scoop de proteína y banano',430,33,60,7]],
+ alm:[['Corrientazo: arroz, frijoles, carne y ensalada',850,45,100,28],['Ajiaco con pollo, arroz y aguacate',780,42,90,26],['Sudado de pollo con arroz y papa',720,45,95,16],['Carne asada, patacón y ensalada',800,50,70,32],['Arroz con pollo y ensalada',750,40,100,18],['Pasta boloñesa',780,40,95,24],['Pescado frito, arroz de coco y patacón',900,45,110,30],['Lentejas con arroz, huevo y maduro',760,32,115,18]],
+ cen:[['Wrap de pollo con verduras',520,38,45,18],['Sándwich de pollo y queso',550,38,50,20],['Arepa rellena de carne desmechada',560,35,50,22],['Pechuga a la plancha, papa y ensalada',520,45,45,14],['Huevos rancheros con arepa',500,26,40,24],['Bowl de arroz, carne molida y aguacate',650,38,65,24],['Hamburguesa casera',680,40,55,30],['Tortilla de huevo, jamón y queso',480,34,10,32]],
+ snk:[['Yogur griego',150,15,8,5],['Maní (30 g)',170,7,6,14],['Sándwich de jamón y queso',320,20,30,12],['Banano con mantequilla de maní',280,8,32,14],['Batido de proteína con leche',260,32,18,6],['Kumis con galletas',250,9,38,6],['Queso con bocadillo',220,10,22,10]]};
+function dietState(){if(!S.core.diet||typeof S.core.diet!=='object')S.core.diet={stage:0,start:today(),man:{}};const D=S.core.diet;if(!D.man)D.man={};return D}
+function missionOk(id,d){const dd=S.days[d]||{},its=(dd.items||[]).filter(i=>i.done),g=S.core.goals,t=dayTot(d),D=dietState();
+ if(D.man[d]&&D.man[d].includes(id))return true;
+ if(id==='nococa'){if(!its.length)return false;const c=its.filter(i=>/coca/i.test(i.n)&&!/zero/i.test(i.n)).length;return c===0}
+ if(id==='agua2')return(+dd.water||0)>=2000;if(id==='agua3')return(+dd.water||0)>=2500;if(id==='agua4')return(+dd.water||0)>=(g.water||3000);
+ if(id==='prot')return t.p>=g.p;if(id==='kcal')return t.kcal>=g.kcal*.9&&t.kcal<=g.kcal*1.1;return false}
+const isAuto=id=>['nococa','agua2','agua3','agua4','prot','kcal'].includes(id);
+function dietDays(){const D=dietState(),st=DIET[D.stage];let n=0;for(let d=D.start;d<=today();d=addD(d,1))if(st.m.every(m=>missionOk(m[0],d)))n++;return n}
+function dietPicks(slot,d){const L=MENU[slot],h=[...d].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7),o=[];for(let i=0;i<3;i++)o.push(L[(h+i*3)%L.length]);return o}
+function dietCard(){const D=dietState(),st=DIET[D.stage],d=selDay,ok=st.m.filter(m=>missionOk(m[0],d)).length,days=dietDays();
+ return`<section class="card diet" data-act="diet"><div class="row between"><div><p class="mut small">Dieta · ${esc(st.n)}</p><h3>${esc(st.t)}</h3></div><div class="dk"><b>${ok}/${st.m.length}</b><small>misiones</small></div></div>${bar(Math.min(1,days/10),'#ff8a3d')}<p class="mut small" style="margin-top:8px">${D.stage<DIET.length-1?(days>=10?'¡Lista para subir de etapa!':days+' de 10 días completos para pasar de etapa'):'Etapa final: mantén el ritmo'}</p></section>`}
+function dietSheet(){const D=dietState(),st=DIET[D.stage],d=selDay,days=dietDays();
+ return`<h2 style="margin-bottom:2px">${esc(st.n)} · ${esc(st.t)}</h2><p class="mut small" style="margin-bottom:14px">${esc(dLong(d))}</p>
+ <div class="card" style="padding:4px 16px">${st.m.map(m=>{const ok=missionOk(m[0],d),au=isAuto(m[0]);return`<div class="mis ${ok?'on':''}" ${au?'':`data-act="misT" data-id="${m[0]}"`}><span class="mc">${ok?I.check:''}</span><div><b>${esc(m[1])}</b><small>${au?'Se marca sola con lo que registras':'Toca para marcarla'}</small></div></div>`}).join('')}</div>
+ ${days>=10&&D.stage<DIET.length-1?`<button class="btn pri full" data-act="dietUp" style="margin:4px 0 14px">Subir a ${esc(DIET[D.stage+1].n)}</button>`:''}
+ <h3 style="margin:18px 0 8px">Menú sugerido</h3><p class="mut small" style="margin-bottom:8px">Toca una opción para agregarla a ese día. Cambia cada día.</p>
+ ${SLOTS.map(([k,lab])=>`<p class="l" style="margin:12px 0 6px">${lab}</p>${dietPicks(k,d).map(x=>`<button class="li opt" data-act="dietAdd" data-slot="${k}" data-n="${esc(x[0])}"><div class="nm">${esc(x[0])}<small>${fmt(x[2])} P · ${fmt(x[3])} C · ${fmt(x[4])} G</small></div><span class="kc">${fmt(x[1])}</span>${I.plus}</button>`).join('')}`).join('')}
+ <p class="dim small" style="margin-top:14px">Valores aproximados por porción normal.</p>`}
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const A=el.dataset.act,D=el.dataset;
  switch(A){
  case'close':closeSheet();break;
  case'coach':openSheet(coachSheet());break;
  case'goSleep':goSleep();break;
+ case'diet':openSheet(dietSheet());break;
+ case'misT':{const T=dietState(),id=el.dataset.id,a=T.man[selDay]||[];T.man[selDay]=a.includes(id)?a.filter(x=>x!==id):[...a,id];cache();put('fit/core',S.core);openSheet(dietSheet());refresh();break}
+ case'dietUp':{const T=dietState();if(T.stage<DIET.length-1){T.stage++;T.start=today();cache();put('fit/core',S.core);toast('¡Subiste a '+DIET[T.stage].n+'!',I.check);openSheet(dietSheet());refresh()}break}
+ case'dietAdd':{const x=MENU[D.slot].find(y=>y[0]===D.n);if(!x)break;const fut=selDay>today();setDay(selDay,day=>{day.items.push({id:uid(),slot:D.slot,n:x[0],u:'porción',k:1,q:'1 porción',kcal:x[1],p:x[2],c:x[3],f:x[4],done:!fut})});toast('Agregado a '+(SLOTS.find(z=>z[0]===D.slot)||['',''])[1],I.check);break}
  case'unit':{const e=active&&active.ex[+D.e];if(!e)break;const from=unitOf(e),to=from==='kg'?'lb':'kg';
   e.sets.forEach(x=>{if(x.kg!==''&&num(x.kg))x.kg=String(to==='lb'?r5(num(x.kg)/LB):Math.round(num(x.kg)*LB*10)/10)});
   e.u=to;S.core.exUnit[e.n]=to;if(to===defUnit(e.n))delete S.core.exUnit[e.n];cache();put('fit/core',S.core);saveActive();render(false);toast(e.n+' en '+to);break}
