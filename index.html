@@ -119,7 +119,7 @@ label.l{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px;font-wei
 .sbar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:20;background:rgba(18,18,20,.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:18px;padding:10px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px;text-align:center}
 .sbar b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em}
 .sbar span{font-size:12px;color:var(--mut)}
-.set{display:grid;grid-template-columns:24px minmax(0,1fr) 70px 60px 44px;gap:8px;align-items:center;padding:5px 0}
+.set{display:grid;grid-template-columns:24px minmax(0,1fr) 70px 42px 56px 44px;gap:8px;align-items:center;padding:5px 0}
 .set .sn{font-weight:600;color:var(--mut);text-align:center;font-size:14px}
 .set .prev{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set input{width:100%;min-height:42px;background:var(--c2);border:1px solid transparent;border-radius:10px;text-align:center;font-size:16px;font-weight:600;padding:0 4px;transition:.25s}
@@ -235,7 +235,7 @@ details.hs summary::-webkit-details-marker{display:none}
 @keyframes sweep{from{stroke-dashoffset:565}to{stroke-dashoffset:0}}
 .empty{text-align:center;color:var(--mut);padding:20px 8px;font-size:15px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:380px){.act{grid-template-columns:132px minmax(0,1fr)}.act svg{width:132px;height:132px}.set{grid-template-columns:20px minmax(0,1fr) 60px 52px 42px;gap:6px}.mac{grid-template-columns:110px minmax(0,1fr)}.mac svg{width:110px;height:110px}}
+@media(max-width:380px){.act{grid-template-columns:132px minmax(0,1fr)}.act svg{width:132px;height:132px}.set{grid-template-columns:18px minmax(0,1fr) 54px 36px 46px 40px;gap:5px}.mac{grid-template-columns:110px minmax(0,1fr)}.mac svg{width:110px;height:110px}}
 .coach{display:flex;gap:14px;align-items:center;cursor:pointer}
 .coach .ci{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(160deg,#ff8a3d,#ff4d4d);color:#000}
 .coach .ci svg{width:22px;height:22px}
@@ -295,6 +295,7 @@ details.hs summary::-webkit-details-marker{display:none}
 .wd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;min-width:0}
 .wd small{color:var(--mut);font-size:11px;text-transform:capitalize}.wd b{font-size:11px;line-height:1.15;text-align:center;word-break:break-word}
 .wd.tod{background:var(--c2);outline:1px solid #ff8a3d}.wd.ok b{color:var(--acc)}
+.su{height:32px;border-radius:9px;background:var(--c2);color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase}.su.lb{background:#ff8a3d;color:#000}
 </style>
 </head>
 <body>
@@ -521,11 +522,16 @@ const planWeek=()=>Math.max(0,Math.min(5,Math.floor((parseD(today())-parseD(PLAN
 function repRange(r){const m=String(r||'').match(/(\d+)\s*-\s*(\d+)/);if(m)return[+m[1],+m[2]];const k=parseInt(r);return k?[k,k]:[8,12]}
 function stepOf(n,u){const low=['Cuádriceps','Femoral','Glúteos','Pantorrilla'].includes(musOf(n));if(u==='lb')return low?10:5;if(/mancuerna/i.test(n))return 2;return low?5:2.5}
 function lastSessions(n,k){const out=[],l=sorted();for(let i=l.length-1;i>=0&&out.length<k;i--){const e=l[i].ex.find(x=>x.n===n);if(e&&e.sets.length)out.push(e.sets)}return out}
+
+const EST=[[/peso muerto rumano|rumano/i,.7],[/peso muerto/i,.9],[/sentadilla|hack/i,.75],[/prensa/i,2.2],[/hip thrust/i,.9],[/press militar con barra|press militar/i,.38],[/press (banca|inclinado) con barra|press banca$/i,.6],[/remo con barra|remo t/i,.6],[/jal[oó]n|remo (en polea|a una)|pullover/i,.55],[/press.*mancuerna/i,.22],[/curl.*(barra|ez)/i,.25],[/curl.*polea/i,.25],[/curl/i,.12],[/tr[ií]ceps|franc[eé]s|sobre la cabeza/i,.25],[/lateral|p[aá]jaros/i,.08],[/face pull/i,.3],[/apertura|cruces/i,.12],[/cu[aá]driceps|femoral/i,.45],[/gemelos|talones|pantorrilla/i,.6],[/zancada|b[uú]lgara/i,.15],[/crunch/i,.35],[/remo.*mancuerna/i,.25]];
+function estW(e,u,lo){const W=[...S.core.weights].sort((a,b)=>a.d<b.d?-1:1),bw=W.length?+W[W.length-1].kg:66,m=EST.find(x=>x[0].test(e.n)),kg=bw*(m?m[1]:.3);
+ const w=u==='lb'?Math.max(5,Math.round(kg/LB/5)*5):/mancuerna/i.test(e.n)?Math.max(2,Math.round(kg/2)*2):Math.max(2.5,Math.round(kg/2.5)*2.5);
+ return{kg:w,r:lo,why:'Estimado con tu peso ('+fmt(bw,1)+' kg) y tus resultados; ajusta si se siente muy fácil o difícil'}}
 function target(e){
  const u=unitOf(e),[lo,hi]=repRange(e.r),L=lastSessions(e.n,2),inU=st=>u==='lb'?(st.lb||Math.round(st.kg/LB/5)*5):st.kg;
  const CP=COACH&&COACH.plan,f0=CP&&CP.fijo&&CP.fijo[today()]&&CP.fijo[today()][e.n];if(f0){const f=f0;const w=f[1]===u?f[0]:f[1]==='kg'?Math.round(f[0]/LB/5)*5:Math.round(f[0]*LB*2)/2;return{kg:w,r:lo,why:'Del plan de esta semana'}}
  if(!L.length&&CP){const pe=CP.ej&&CP.ej[e.n];if(pe&&today()>=CP.inicio){const wk=Math.max(0,Math.min(pe.w.length-1,Math.floor((parseD(today())-parseD(CP.inicio))/(7*864e5))));const v=pe.w[wk],w=pe.u===u?v:pe.u==='kg'?Math.round(v/LB/5)*5:Math.round(v*LB*2)/2;return{kg:w,r:lo,why:'Del plan, semana '+(wk+1)}}}
- if(!L.length){const p=PLAN[e.n];if(!p)return{kg:'',r:lo,why:'Primera vez: calibra con un peso que te deje 2-3 reps en reserva'};const w=p[planWeek()];return{kg:u==='lb'?Math.round(w/LB/5)*5:w,r:lo,why:'Del plan, semana '+(planWeek()+1)}}
+ if(!L.length){const p=PLAN[e.n];if(!p)return estW(e,u,lo);const w=p[planWeek()];return{kg:u==='lb'?Math.round(w/LB/5)*5:w,r:lo,why:'Del plan, semana '+(planWeek()+1)}}
  const last=L[0],W=Math.max(...last.map(inU));
  if(!W){const best=Math.max(...last.map(x=>x.r));return{kg:0,r:best+1,why:'Peso corporal: intenta 1 rep más que la vez pasada ('+best+')'}}
  const top=last.filter(x=>inU(x)===W),all=top.length>=Math.min(2,last.length)&&top.every(x=>x.r>=hi),ok=top.every(x=>x.r>=lo);
@@ -533,12 +539,12 @@ function target(e){
  if(!ok&&L[1]){const W2=Math.max(...L[1].map(inU)),miss2=W2===W&&L[1].filter(x=>inU(x)===W).some(x=>x.r<lo);if(miss2){const nw=u==='lb'?Math.round(W*.9/5)*5:Math.round(W*.9/2.5)*2.5;return{kg:nw,r:lo,down:1,why:'Bajas 10%: 2 sesiones sin llegar a '+lo+' reps'}}}
  const mr=Math.min(...top.map(x=>x.r));return{kg:W,r:Math.min(hi,Math.max(lo,mr+1)),why:ok?'Mismo peso: busca 1 rep más por serie hasta llegar a '+hi:'Mismo peso: la vez pasada no llegaste a '+lo+' en todas'}}
 function vActive(){
- const a=active,done=a.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0),vol=a.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).reduce((m,s)=>m+kgOf(s.kg,unitOf(e))*num(s.r),0),0);
+ const a=active,done=a.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0),vol=a.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).reduce((m,s)=>m+kgOf(s.kg,s.u||unitOf(e))*num(s.r),0),0);
  return`<header class="lt"><div><p class="sub">Sesión en curso</p><h1>${esc(a.name)}</h1></div></header>
  <div class="sbar"><div><b id="clock">${elapsed()}</b><span>Tiempo</span></div><div><b id="nDone">${done}</b><span>Series</span></div><div><b id="nVol">${fmt(vol)}</b><span>kg</span></div></div>
  ${a.ex.map((e,i)=>{const pv=prevSets(e.n);return`<section class="card"><div class="row between"><div><h3>${esc(e.n)}</h3><p class="mut small">${esc(musOf(e.n))}${e.r?' · '+esc(e.r)+' reps':''}${e.bo?' · última'+(e.bo[0]>1?'s '+e.bo[0]:'')+' −15 % × '+esc(e.bo[1]):''}</p>${e.nota?`<p class="small" style="color:#ffb37a;margin-top:4px">${esc(e.nota)}</p>`:''}${(t=>`<p class="tgt ${t.up?'up':t.down?'dn':''}"><b>${t.kg===''?'Calibra':t.kg?fmt(t.kg,1)+' '+unitOf(e)+' × '+t.r:t.r+' reps'}</b> <span>${esc(t.why)}</span></p>`)(target(e))}</div><div class="row" style="gap:6px">${i>0?`<button class="ib" data-act="mvEx" data-e="${i}" aria-label="Subir">${I.up}</button>`:''}<button class="ib" data-act="rmEx" data-e="${i}" aria-label="Quitar ejercicio">${I.trash}</button></div></div>
- <div class="set hd"><span>#</span><span>Anterior</span><button class="ut ${unitOf(e)==='lb'?'lb':''}" data-act="unit" data-e="${i}" aria-label="Cambiar unidad">${unitOf(e)}</button><span style="text-align:center">Reps</span><span></span></div>
- ${e.sets.map((s,j)=>{const u=unitOf(e),p0=pv&&pv[j],p=p0&&{kg:u==='lb'?(p0.lb||Math.round(p0.kg/LB/5)*5):p0.kg,r:p0.r};const T=target(e),isBo=e.bo&&j>=e.sets.length-e.bo[0],ph={kg:T.kg===''?'':(isBo&&T.kg?(u==='lb'?Math.round(T.kg*.85/5)*5:/mancuerna/i.test(e.n)?Math.round(T.kg*.85/2)*2:Math.round(T.kg*.85/2.5)*2.5):T.kg),r:isBo?repRange(e.bo[1])[0]:T.r};return`<div class="set ${s.ok?'ok':''}" data-e="${i}" data-s="${j}"><span class="sn">${j+1}</span><span class="prev">${p?esc(p.kg)+' × '+esc(p.r):'—'}</span><input class="kg" inputmode="decimal" aria-label="${u}" placeholder="${ph.kg!==''?esc(ph.kg):u}" value="${esc(s.kg)}"><input class="rp" inputmode="numeric" aria-label="repeticiones" placeholder="${esc(ph.r)}" value="${esc(s.r)}"><button class="chk" data-act="tick" aria-label="Completar serie">${I.check}</button></div>`}).join('')}
+ <div class="set hd"><span>#</span><span>Anterior</span><span style="text-align:center">Peso</span><button class="ut ${unitOf(e)==='lb'?'lb':''}" data-act="unit" data-e="${i}" aria-label="Cambiar unidad de todas las series">${unitOf(e)}</button><span style="text-align:center">Reps</span><span></span></div>
+ ${e.sets.map((s,j)=>{const u=unitOf(e),p0=pv&&pv[j],p=p0&&{kg:u==='lb'?(p0.lb||Math.round(p0.kg/LB/5)*5):p0.kg,r:p0.r};const T=target(e),isBo=e.bo&&j>=e.sets.length-e.bo[0],ph={kg:T.kg===''?'':(isBo&&T.kg?(u==='lb'?Math.round(T.kg*.85/5)*5:/mancuerna/i.test(e.n)?Math.round(T.kg*.85/2)*2:Math.round(T.kg*.85/2.5)*2.5):T.kg),r:isBo?repRange(e.bo[1])[0]:T.r};return`<div class="set ${s.ok?'ok':''}" data-e="${i}" data-s="${j}"><span class="sn">${j+1}</span><span class="prev">${p?esc(p.kg)+' × '+esc(p.r):'—'}</span>${(()=>{const su=s.u||u,pk=ph.kg===''||su===u?ph.kg:(su==='lb'?Math.round(ph.kg/LB/5)*5:Math.round(ph.kg*LB*2)/2);return`<input class="kg" inputmode="decimal" aria-label="peso en ${su}" placeholder="${pk!==''?esc(pk):su}" value="${esc(s.kg)}"><button class="su ${su==='lb'?'lb':''}" data-act="setUnit" aria-label="Unidad de esta serie">${su}</button>`})()}<input class="rp" inputmode="numeric" aria-label="repeticiones" placeholder="${esc(ph.r)}" value="${esc(s.r)}"><button class="chk" data-act="tick" aria-label="Completar serie">${I.check}</button></div>`}).join('')}
  <div class="row between"><button class="btn ghost" data-act="addSet" data-e="${i}">${I.plus} Serie</button>${e.sets.length>1?`<button class="btn ghost" style="color:var(--mut)" data-act="rmSet" data-e="${i}">Quitar serie</button>`:''}</div>
  <input class="exnote" data-e="${i}" placeholder="Nota (técnica, molestias, agarre…)" value="${esc(e.note||'')}"></section>`}).join('')}
  <button class="btn full" data-act="pickEx" style="margin-bottom:10px">${I.plus} Añadir ejercicio</button>
@@ -674,9 +680,9 @@ setInterval(()=>{const c=$('#clock');if(c&&active)c.textContent=elapsed()},10000
 function startSession(rid){if(active){location.hash='entreno';return}const r=S.core.routines.find(x=>x.id===rid);
  active={id:uid(),rid:rid||'',name:r?r.name:'Sesión libre',t0:Date.now(),ex:(r?r.ex:[]).map(e=>({n:e.n,r:e.r,bo:e.bo||null,nota:e.nota||'',note:'',sets:Array.from({length:e.s},()=>({kg:'',r:'',ok:false}))}))};saveActive();
  if(view!=='entreno')location.hash='entreno';else{render(true);scrollTo(0,0)}}
-function liveStats(){const d=$('#nDone'),v=$('#nVol');if(!active)return;if(d)d.textContent=active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0);if(v)v.textContent=fmt(active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).reduce((m,s)=>m+kgOf(s.kg,unitOf(e))*num(s.r),0),0))}
+function liveStats(){const d=$('#nDone'),v=$('#nVol');if(!active)return;if(d)d.textContent=active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0);if(v)v.textContent=fmt(active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).reduce((m,s)=>m+kgOf(s.kg,s.u||unitOf(e))*num(s.r),0),0))}
 function finishSession(){
- const a=active,ex=a.ex.map(e=>({n:e.n,note:(e.note||'').slice(0,200),sets:e.sets.filter(s=>s.ok).map(s=>unitOf(e)==='lb'?{kg:kgOf(s.kg,'lb'),r:num(s.r),lb:num(s.kg)}:{kg:num(s.kg),r:num(s.r)})})).filter(e=>e.sets.length);
+ const a=active,ex=a.ex.map(e=>({n:e.n,note:(e.note||'').slice(0,200),sets:e.sets.filter(s=>s.ok).map(s=>(s.u||unitOf(e))==='lb'?{kg:kgOf(s.kg,'lb'),r:num(s.r),lb:num(s.kg)}:{kg:num(s.kg),r:num(s.r)})})).filter(e=>e.sets.length);
  const b=bests(),prs=[];let xp=100,vol=0;
  for(const e of ex){let best=0;for(const s of e.sets){vol+=s.kg*s.r;xp+=10+Math.min(30,Math.round(s.kg*s.r/40));best=Math.max(best,e1(s.kg,s.r))}if(b[e.n]&&b[e.n].e&&best>b[e.n].e+.01){prs.push(e.n);xp+=50}}
  const s={id:a.id,rid:a.rid,name:a.name,d:today(),t0:a.t0,t1:Date.now(),ex,xp,prs,vol:Math.round(vol),feel:sh.feel||0};
@@ -882,8 +888,9 @@ document.addEventListener('click',ev=>{
  case'misT':{const T=dietState(),id=el.dataset.id,a=T.man[selDay]||[];T.man[selDay]=a.includes(id)?a.filter(x=>x!==id):[...a,id];cache();put('fit/core',S.core);openSheet(dietSheet());refresh();break}
  case'dietUp':{const T=dietState();if(T.stage<DIET.length-1){T.stage++;T.start=today();cache();put('fit/core',S.core);toast('¡Subiste a '+DIET[T.stage].n+'!',I.check);openSheet(dietSheet());refresh()}break}
  case'dietAdd':{const x=MENU[D.slot].find(y=>y[0]===D.n);if(!x)break;const fut=selDay>today();setDay(selDay,day=>{day.items.push({id:uid(),slot:D.slot,n:x[0],u:'porción',k:1,q:'1 porción',kcal:x[1],p:x[2],c:x[3],f:x[4],done:!fut})});toast('Agregado a '+(SLOTS.find(z=>z[0]===D.slot)||['',''])[1],I.check);break}
+ case'setUnit':{const row=el.closest('.set'),e=active&&active.ex[+row.dataset.e],x=e&&e.sets[+row.dataset.s];if(!x)break;const from=x.u||unitOf(e),to=from==='kg'?'lb':'kg';if(x.kg!==''&&num(x.kg))x.kg=String(to==='lb'?Math.round(num(x.kg)/LB/5)*5:Math.round(num(x.kg)*LB*2)/2);x.u=to===unitOf(e)?undefined:to;if(!x.u)delete x.u;saveActive();render(false);break}
  case'unit':{const e=active&&active.ex[+D.e];if(!e)break;const from=unitOf(e),to=from==='kg'?'lb':'kg';
-  e.sets.forEach(x=>{if(x.kg!==''&&num(x.kg))x.kg=String(to==='lb'?r5(num(x.kg)/LB):Math.round(num(x.kg)*LB*10)/10)});
+  e.sets.forEach(x=>{const fu=x.u||from;if(x.kg!==''&&num(x.kg)&&fu!==to)x.kg=String(to==='lb'?Math.round(num(x.kg)/LB/5)*5:Math.round(num(x.kg)*LB*2)/2);delete x.u});
   e.u=to;S.core.exUnit[e.n]=to;if(to===defUnit(e.n))delete S.core.exUnit[e.n];cache();put('fit/core',S.core);saveActive();render(false);toast(e.n+' en '+to);break}
  case'sleepCancel':clearInterval(nightT);try{localStorage.removeItem('gf_sleep')}catch(e){}$('#night').classList.remove('on');refresh();toast('Cancelado');break;
  case'sleepDone':$('#night').classList.remove('on');refresh();break;
@@ -900,7 +907,7 @@ document.addEventListener('click',ev=>{
  case'tick':{const row=el.closest('.set'),s=active.ex[+row.dataset.e].sets[+row.dataset.s];
   if(!s.ok){const kg=row.querySelector('.kg'),rp=row.querySelector('.rp');if(s.kg===''&&kg.placeholder!=='kg'&&kg.placeholder!=='lb')s.kg=kg.value=kg.placeholder;if(s.r===''&&rp.placeholder!=='reps')s.r=rp.value=rp.placeholder;
    if(!num(s.r)){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake');toast('Escribe las repeticiones');return}
-   if(s.kg==='')s.kg=kg.value='0';s.ok=true;row.classList.add('ok');xpPop(el,10+Math.min(30,Math.round(kgOf(s.kg,unitOf(active.ex[+row.dataset.e]))*num(s.r)/40)));startRest()}
+   if(s.kg==='')s.kg=kg.value='0';s.ok=true;row.classList.add('ok');xpPop(el,10+Math.min(30,Math.round(kgOf(s.kg,s.u||unitOf(active.ex[+row.dataset.e]))*num(s.r)/40)));startRest()}
   else{s.ok=false;row.classList.remove('ok')}saveActive();liveStats();break}
  case'addSet':{const e=active.ex[+D.e],l=e.sets[e.sets.length-1];e.sets.push({kg:l?l.kg:'',r:'',ok:false});active.changed=1;saveActive();render(false);break}
  case'rmSet':{const e=active.ex[+D.e];if(e.sets.length>1)e.sets.pop();active.changed=1;saveActive();render(false);break}
