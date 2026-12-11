@@ -296,6 +296,7 @@ details.hs summary::-webkit-details-marker{display:none}
 .wd small{color:var(--mut);font-size:11px;text-transform:capitalize}.wd b{font-size:11px;line-height:1.15;text-align:center;word-break:break-word}
 .wd.tod{background:var(--c2);outline:1px solid #ff8a3d}.wd.ok b{color:var(--acc)}
 .su{height:32px;border-radius:9px;background:var(--c2);color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase}.su.lb{background:#ff8a3d;color:#000}
+.altb{margin-top:8px;padding:6px 10px;border-radius:999px;background:var(--c2);color:#ffb37a;font-size:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -544,7 +545,7 @@ function vActive(){
  const a=active,done=a.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0),vol=a.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).reduce((m,s)=>m+kgOf(s.kg,s.u||unitOf(e))*num(s.r),0),0);
  return`<header class="lt"><div><p class="sub">Sesión en curso</p><h1>${esc(a.name)}</h1></div></header>
  <div class="sbar"><div><b id="clock">${elapsed()}</b><span>Tiempo</span></div><div><b id="nDone">${done}</b><span>Series</span></div><div><b id="nVol">${fmt(vol)}</b><span>kg</span></div></div>
- ${a.ex.map((e,i)=>{const pv=prevSets(e.n);return`<section class="card"><div class="row between"><div><h3>${esc(e.n)}</h3><p class="mut small">${esc(musOf(e.n))}${e.r?' · '+esc(e.r)+' reps':''}${e.bo?' · última'+(e.bo[0]>1?'s '+e.bo[0]:'')+' −15 % × '+esc(e.bo[1]):''}</p>${e.nota?`<p class="small" style="color:#ffb37a;margin-top:4px">${esc(e.nota)}</p>`:''}${(t=>`<p class="tgt ${t.up?'up':t.down?'dn':''}"><b>${t.kg===''?'Calibra':t.kg?fmt(t.kg,1)+' '+unitOf(e)+' × '+t.r:t.r+' reps'}</b> <span>${esc(t.why)}</span></p>`)(target(e))}</div><div class="row" style="gap:6px">${i>0?`<button class="ib" data-act="mvEx" data-e="${i}" aria-label="Subir">${I.up}</button>`:''}<button class="ib" data-act="rmEx" data-e="${i}" aria-label="Quitar ejercicio">${I.trash}</button></div></div>
+ ${a.ex.map((e,i)=>{const pv=prevSets(e.n);return`<section class="card"><div class="row between"><div><h3>${esc(e.n)}</h3><p class="mut small">${esc(musOf(e.n))}${e.r?' · '+esc(e.r)+' reps':''}${e.bo?' · última'+(e.bo[0]>1?'s '+e.bo[0]:'')+' −15 % × '+esc(e.bo[1]):''}</p>${e.nota?`<p class="small" style="color:#ffb37a;margin-top:4px">${esc(e.nota)}</p>`:''}${e.alt&&!e.sets.some(x=>x.ok)?`<button class="altb" data-act="useAlt" data-e="${i}">¿Ocupado? Cambiar a ${esc(e.alt.n)}</button>`:''}${(t=>`<p class="tgt ${t.up?'up':t.down?'dn':''}"><b>${t.kg===''?'Calibra':t.kg?fmt(t.kg,1)+' '+unitOf(e)+' × '+t.r:t.r+' reps'}</b> <span>${esc(t.why)}</span></p>`)(target(e))}</div><div class="row" style="gap:6px">${i>0?`<button class="ib" data-act="mvEx" data-e="${i}" aria-label="Subir">${I.up}</button>`:''}<button class="ib" data-act="rmEx" data-e="${i}" aria-label="Quitar ejercicio">${I.trash}</button></div></div>
  <div class="set hd"><span>#</span><span>Anterior</span><span style="text-align:center">Peso</span><button class="ut ${unitOf(e)==='lb'?'lb':''}" data-act="unit" data-e="${i}" aria-label="Cambiar unidad de todas las series">${unitOf(e)}</button><span style="text-align:center">Reps</span><span></span></div>
  ${e.sets.map((s,j)=>{const u=unitOf(e),p0=pv&&pv[j],p=p0&&{kg:u==='lb'?(p0.lb||Math.round(p0.kg/LB/5)*5):p0.kg,r:p0.r};const T=target(e),isBo=e.bo&&j>=e.sets.length-e.bo[0],ph={kg:T.kg===''?'':(isBo&&T.kg?(u==='lb'?Math.round(T.kg*.85/5)*5:/mancuerna/i.test(e.n)?Math.round(T.kg*.85/2)*2:Math.round(T.kg*.85/2.5)*2.5):T.kg),r:isBo?repRange(e.bo[1])[0]:T.r};return`<div class="set ${s.ok?'ok':''}" data-e="${i}" data-s="${j}"><span class="sn">${j+1}</span><span class="prev">${p?esc(p.kg)+' × '+esc(p.r):'—'}</span>${(()=>{const su=s.u||u,pk=ph.kg===''||su===u?ph.kg:(su==='lb'?Math.round(ph.kg/LB/5)*5:Math.round(ph.kg*LB*2)/2);return`<input class="kg" inputmode="decimal" aria-label="peso en ${su}" placeholder="${pk!==''?esc(pk):su}" value="${esc(s.kg)}"><button class="su ${su==='lb'?'lb':''}" data-act="setUnit" aria-label="Unidad de esta serie">${su}</button>`})()}<input class="rp" inputmode="numeric" aria-label="repeticiones" placeholder="${esc(ph.r)}" value="${esc(s.r)}"><button class="chk" data-act="tick" aria-label="Completar serie">${I.check}</button></div>`}).join('')}
  <div class="row between"><button class="btn ghost" data-act="addSet" data-e="${i}">${I.plus} Serie</button>${e.sets.length>1?`<button class="btn ghost" style="color:var(--mut)" data-act="rmSet" data-e="${i}">Quitar serie</button>`:''}</div>
@@ -680,7 +681,7 @@ function tick(){const el=$('#rest'),left=Math.max(0,Math.ceil((rest.end-Date.now
 setInterval(()=>{const c=$('#clock');if(c&&active)c.textContent=elapsed()},10000);
 
 function startSession(rid){if(active){location.hash='entreno';return}const r=S.core.routines.find(x=>x.id===rid);
- active={id:uid(),rid:rid||'',name:r?r.name:'Sesión libre',t0:Date.now(),ex:(r?r.ex:[]).map(e=>({n:e.n,r:e.r,bo:e.bo||null,nota:e.nota||'',note:'',sets:Array.from({length:e.s},()=>({kg:'',r:'',ok:false}))}))};saveActive();
+ active={id:uid(),rid:rid||'',name:r?r.name:'Sesión libre',t0:Date.now(),ex:(r?r.ex:[]).map(e=>({n:e.n,r:e.r,bo:e.bo||null,nota:e.nota||'',alt:e.alt||null,note:'',sets:Array.from({length:e.s},()=>({kg:'',r:'',ok:false}))}))};saveActive();
  if(view!=='entreno')location.hash='entreno';else{render(true);scrollTo(0,0)}}
 function liveStats(){const d=$('#nDone'),v=$('#nVol');if(!active)return;if(d)d.textContent=active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0);if(v)v.textContent=fmt(active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).reduce((m,s)=>m+kgOf(s.kg,s.u||unitOf(e))*num(s.r),0),0))}
 function finishSession(){
@@ -724,7 +725,7 @@ function coachWater(){const A=(COACH&&COACH.agua)||[];if(!A.length)return;let go
  try{localStorage.setItem('gf_wimp',JSON.stringify([...set]))}catch(e){}}
 function coachRoutines(){const R=COACH&&COACH.rutinas,v=+(COACH&&COACH.rutinasV)||0;if(!R||!R.length)return;let have=0;try{have=+localStorage.getItem('gf_rver')||0}catch(e){}if(v<=have)return;
  const mine=S.core.routines.filter(r=>!['ua','la','ub','lb'].includes(r.id)&&!R.some(x=>x.id===r.id)&&!r.coach);
- S.core.routines=[...R.map(r=>({id:r.id,name:r.name,tag:r.tag||'',coach:1,ex:r.ex.map(e=>({n:e.n,s:e.s,r:e.r,bo:e.bo||null,nota:e.nota||''}))})),...mine];cache();put('fit/core',S.core);
+ S.core.routines=[...R.map(r=>({id:r.id,name:r.name,tag:r.tag||'',coach:1,ex:r.ex.map(e=>({n:e.n,s:e.s,r:e.r,bo:e.bo||null,nota:e.nota||'',alt:e.alt||null}))})),...mine];cache();put('fit/core',S.core);
  try{localStorage.setItem('gf_rver',String(v))}catch(e){}refresh()}
 function coachMeals(){coachBody();coachWater();coachRoutines();
  const M=(COACH&&COACH.comidas)||[];if(!M.length)return;
@@ -891,6 +892,7 @@ document.addEventListener('click',ev=>{
  case'dietUp':{const T=dietState();if(T.stage<DIET.length-1){T.stage++;T.start=today();cache();put('fit/core',S.core);toast('¡Subiste a '+DIET[T.stage].n+'!',I.check);openSheet(dietSheet());refresh()}break}
  case'dietAdd':{const x=MENU[D.slot].find(y=>y[0]===D.n);if(!x)break;const fut=selDay>today();setDay(selDay,day=>{day.items.push({id:uid(),slot:D.slot,n:x[0],u:'porción',k:1,q:'1 porción',kcal:x[1],p:x[2],c:x[3],f:x[4],done:!fut})});toast('Agregado a '+(SLOTS.find(z=>z[0]===D.slot)||['',''])[1],I.check);break}
  case'setUnit':{const row=el.closest('.set'),e=active&&active.ex[+row.dataset.e],x=e&&e.sets[+row.dataset.s];if(!x)break;const from=x.u||unitOf(e),to=from==='kg'?'lb':'kg';if(x.kg!==''&&num(x.kg))x.kg=String(to==='lb'?Math.round(num(x.kg)/LB/5)*5:Math.round(num(x.kg)*LB*2)/2);x.u=to===unitOf(e)?undefined:to;if(!x.u)delete x.u;saveActive();render(false);break}
+ case'useAlt':{const e=active&&active.ex[+D.e];if(!e||!e.alt)break;const o={n:e.n,r:e.r,bo:e.bo};e.n=e.alt.n;e.r=e.alt.r||e.r;e.bo=e.alt.bo||null;e.alt=o;delete e.u;e.sets.forEach(x=>{x.kg='';x.r='';delete x.u});saveActive();render(false);toast('Cambiado a '+e.n,I.check);break}
  case'unit':{const e=active&&active.ex[+D.e];if(!e)break;const from=unitOf(e),to=from==='kg'?'lb':'kg';
   e.sets.forEach(x=>{const fu=x.u||from;if(x.kg!==''&&num(x.kg)&&fu!==to)x.kg=String(to==='lb'?Math.round(num(x.kg)/LB/5)*5:Math.round(num(x.kg)*LB*2)/2);delete x.u});
   e.u=to;S.core.exUnit[e.n]=to;if(to===defUnit(e.n))delete S.core.exUnit[e.n];cache();put('fit/core',S.core);saveActive();render(false);toast(e.n+' en '+to);break}
