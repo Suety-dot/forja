@@ -405,7 +405,9 @@ const prCount=()=>S.sessions.reduce((a,s)=>a+(s.prs||[]).length,0);
 function runDays(test){let d=today(),n=0;if(!test(d))d=addD(d,-1);while(test(d)){n++;d=addD(d,-1)}return n}
 function bestWeek(){const m={};for(const s of S.sessions){const w=weekStart(s.d);m[w]=(m[w]||0)+1}return Math.max(0,...Object.values(m))}
 const liftKg=n=>{let m=0;for(const s of S.sessions)for(const e of s.ex)if(e.n===n)for(const t of e.sets)m=Math.max(m,t.kg);return m};
-function planFor(d){const A=typeof COACH!=='undefined'&&COACH&&COACH.agenda;if(!A)return undefined;if(A.fechas&&d in A.fechas)return A.fechas[d];const c=A.ciclo;if(c&&d>=c.desde){const k=Math.round((parseD(d)-parseD(c.desde))/864e5)%c.dias.length;return c.dias[k]}return undefined}
+function planRaw(d){const A=typeof COACH!=='undefined'&&COACH&&COACH.agenda;if(!A)return undefined;if(A.fechas&&d in A.fechas)return A.fechas[d];const c=A.ciclo;if(c&&d>=c.desde){const k=Math.round((parseD(d)-parseD(c.desde))/864e5)%c.dias.length;return c.dias[k]}return undefined}
+const planOpt=d=>{const v=planRaw(d);return typeof v==='string'&&v.endsWith('?')};
+function planFor(d){const v=planRaw(d);return typeof v==='string'?v.replace(/\?$/,''):v}
 let NR_D='';
 function nextRoutine(){NR_D='';const A=typeof COACH!=='undefined'&&COACH&&COACH.agenda;if(A){const t=today();for(let i=0;i<14;i++){const d=addD(t,i),id=planFor(d);if(i===0&&S.sessions.some(x=>x.d===t))continue;if(id){const r=S.core.routines.find(x=>x.id===id);if(r){NR_D=d;return r}}}}return nextRoutine0()}
 function nextRoutine0(){const rs=S.core.routines;if(!rs.length)return null;const last=[...S.sessions].filter(s=>s.rid).sort((a,b)=>b.t0-a.t0)[0];if(!last)return rs[0];const i=rs.findIndex(r=>r.id===last.rid);return rs[(i+1)%rs.length]}
@@ -466,7 +468,7 @@ function vHoy(){
  <div><div class="k"><span class="dot" style="background:var(--kc)"></span>Calorías</div><div class="v" style="color:var(--kc)">${N(tot.kcal)}<small> / ${fmt(g.kcal)}</small></div></div></div></div></section>
  <section class="card"><div class="row between"><h3>Nivel ${L} · ${esc(rankOf(L))}</h3><span class="pill">${I.flame}${streak()} ${streak()===1?'día':'días'}</span></div><p class="mut small" style="margin-top:4px">${fmt(xpAt(L+1)-x)} XP para el nivel ${L+1}</p><div class="lv"><i data-w="${lp*100}%"></i></div></section>
  ${active?`<section class="card next"><p class="sub">Sesión en curso</p><h2>${esc(active.name)}</h2><p class="mut small" style="margin:4px 0 14px">${active.ex.reduce((n,e)=>n+e.sets.filter(s=>s.ok).length,0)} series hechas</p><a class="btn acc" href="#entreno" style="text-decoration:none">Continuar</a></section>`
- :nr?`<section class="card next"><p class="sub">${NR_D?(NR_D===t?'Hoy toca':(planFor(t)===null&&!trained?'Hoy descansas · ':'')+'Próximo · '+dLong(NR_D)):trained?'Próximo entreno':'Entreno sugerido'}</p><h2>${esc(nr.name)}</h2><p class="mut small" style="margin-top:4px">${esc(nr.tag)} · ${nr.ex.length} ejercicios · ~${Math.round(nr.ex.reduce((a,e)=>a+e.s,0)*2.6)} min</p>
+ :nr?`<section class="card next"><p class="sub">${NR_D?(NR_D===t?(planOpt(t)?'Hoy toca (opcional: si te sientes bien)':'Hoy toca'):(planFor(t)===null&&!trained?'Hoy descansas · ':'')+'Próximo · '+dLong(NR_D)):trained?'Próximo entreno':'Entreno sugerido'}</p><h2>${esc(nr.name)}</h2><p class="mut small" style="margin-top:4px">${esc(nr.tag)} · ${nr.ex.length} ejercicios · ~${Math.round(nr.ex.reduce((a,e)=>a+e.s,0)*2.6)} min</p>
  <div class="chips">${[...new Set(nr.ex.map(e=>musOf(e.n)))].map(m=>`<span class="chip">${esc(m)}</span>`).join('')}</div><button class="btn acc" data-act="start" data-id="${esc(nr.id)}" style="margin-top:16px">Empezar</button></section>`:''}
  <div class="sec"><h2>Hábitos</h2><span class="mut small">suman XP cada día</span></div>
  <div class="g2">
@@ -491,7 +493,7 @@ function vWork(){
 
 function weekStrip(){if(planFor(today())===undefined&&!(COACH&&COACH.agenda))return'';const t=today(),ws=weekStart(t);
  return`<div class="sec" style="margin-top:4px"><h2>Esta semana</h2><span class="mut small">se reprograma desde el chat</span></div><section class="card wk">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),id=planFor(d),r=id&&S.core.routines.find(x=>x.id===id),done=S.sessions.some(x=>x.d===d);
- return`<button class="wd ${d===t?'tod':''} ${done?'ok':''}" ${r&&!done&&d>=t?`data-act="start" data-id="${esc(r.id)}"`:''}><small>${DOW[parseD(d).getDay()]} ${parseD(d).getDate()}</small><b>${done?'✓':r?esc(r.name.replace(/ \(.*\)/,'')):id===null?'Descanso':'—'}</b></button>`}).join('')}</section>`}
+ return`<button class="wd ${d===t?'tod':''} ${done?'ok':''}" ${r&&!done&&d>=t?`data-act="start" data-id="${esc(r.id)}"`:''}><small>${DOW[parseD(d).getDay()]} ${parseD(d).getDate()}</small><b>${done?'✓':r?esc(r.name.replace(/ \(.*\)/,''))+(planOpt(d)?' (opcional)':''):id===null?'Descanso':'—'}</b></button>`}).join('')}</section>`}
 function vRut(){const ph=phase(),last=id=>{const s=S.sessions.filter(x=>x.rid===id).sort((a,b)=>b.t0-a.t0)[0];return s?'Última: '+dLabel(s.d):'Sin hacer aún'};
  return`${weekStrip()}<section class="card phase">${I.bolt}<div><b>${ph[0]}</b>${ph[1]}</div></section>
  ${S.core.routines.map(r=>`<section class="card rtn"><div class="hd"><div class="mono">${esc(r.name.split(' ').map(w=>w[0]||'').join('').slice(0,3))}</div><div class="grow"><h3>${esc(r.name)}</h3><p class="mut small">${esc(r.tag)} · ${r.ex.length} ejercicios · ${last(r.id)}</p></div><button class="ib" data-act="editR" data-id="${esc(r.id)}" aria-label="Editar rutina">${I.edit}</button></div>
