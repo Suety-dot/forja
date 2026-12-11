@@ -533,7 +533,8 @@ function estW(e,u,lo){const W=[...S.core.weights].sort((a,b)=>a.d<b.d?-1:1),bw=W
  const w=u==='lb'?Math.max(5,Math.round(kg/LB/5)*5):/mancuerna/i.test(e.n)?Math.max(2,Math.round(kg/2)*2):Math.max(2.5,Math.round(kg/2.5)*2.5);
  return{kg:w,r:lo,why:'Estimado con tu peso ('+fmt(bw,1)+' kg) y tus resultados; ajusta si se siente muy fácil o difícil'}}
 function target(e){
- if(isBW(e.n)){const [lo,hi]=repRange(e.r),L=lastSessions(e.n,1);if(!L.length)return{kg:0,r:lo,why:'Peso corporal: solo anota las reps'};const best=Math.min(...L[0].map(x=>x.r));return{kg:0,r:Math.min(hi+2,best+1),why:'Peso corporal: intenta 1 rep más que la vez pasada ('+best+')'}}
+ if(isBW(e.n)){const CPr=COACH&&COACH.plan&&COACH.plan.reps&&COACH.plan.reps[e.n];if(CPr&&today()>=COACH.plan.inicio){const wk=Math.max(0,Math.min(CPr.length-1,Math.floor((parseD(today())-parseD(COACH.plan.inicio))/(7*864e5))));return{kg:0,r:CPr[wk],why:'Peso corporal · meta del plan, semana '+(wk+1)}}
+  const [lo,hi]=repRange(e.r),L=lastSessions(e.n,1);if(!L.length)return{kg:0,r:lo,why:'Peso corporal: solo anota las reps'};const best=Math.min(...L[0].map(x=>x.r));return{kg:0,r:Math.min(hi+2,best+1),why:'Peso corporal: intenta 1 rep más que la vez pasada ('+best+')'}}
  const u=unitOf(e),[lo,hi]=repRange(e.r),L=lastSessions(e.n,2),inU=st=>u==='lb'?(st.lb||Math.round(st.kg/LB/5)*5):st.kg;
  const CP=COACH&&COACH.plan,f0=CP&&CP.fijo&&CP.fijo[today()]&&CP.fijo[today()][e.n];if(f0){const f=f0;const w=f[1]===u?f[0]:f[1]==='kg'?Math.round(f[0]/LB/5)*5:Math.round(f[0]*LB*2)/2;return{kg:w,r:lo,why:'Del plan de esta semana'}}
  if(!L.length&&CP){const pe=CP.ej&&CP.ej[e.n];if(pe&&today()>=CP.inicio){const wk=Math.max(0,Math.min(pe.w.length-1,Math.floor((parseD(today())-parseD(CP.inicio))/(7*864e5))));const v=pe.w[wk],w=pe.u===u?v:pe.u==='kg'?Math.round(v/LB/5)*5:Math.round(v*LB*2)/2;return{kg:w,r:lo,why:'Del plan, semana '+(wk+1)}}}
